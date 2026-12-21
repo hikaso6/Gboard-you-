@@ -1,0 +1,48 @@
+
+name: Build Gboard You APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract app
+        run: |
+          mkdir -p /tmp/gboard-app
+          unzip -q app.zip -d /tmp/gboard-app
+          APP_BUILD=$(find /tmp/gboard-app -name build.gradle.kts | head -n 1)
+          if [ -z "$APP_BUILD" ]; then
+            echo "App build.gradle.kts not found"
+            exit 1
+          fi
+          mkdir -p app
+          cp -R "$(dirname "$APP_BUILD")"/. app/
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gboard-You-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
